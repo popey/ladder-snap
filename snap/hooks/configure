@@ -1,9 +1,15 @@
 #!/bin/bash
+set -eu
 PORT=$(snapctl get port)
 if [ -n "$PORT" ]; then
-  if ! echo "$PORT" | grep -qE '^[0-9]+$' || [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
+  if ! [[ "$PORT" =~ ^[0-9]{1,5}$ ]] || [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
     echo "Invalid port: must be a number between 1 and 65535"
     exit 1
   fi
+fi
+USERPASS=$(snapctl get userpass)
+if [ -n "$USERPASS" ] && ! [[ "$USERPASS" =~ ^[^:]+:[^:]+$ ]]; then
+  echo "Invalid userpass: use a nonempty username and password separated by one colon" >&2
+  exit 1
 fi
 snapctl restart ladder 2>/dev/null || true
