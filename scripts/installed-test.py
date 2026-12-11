@@ -194,6 +194,16 @@ def main():
         report['checks'].append('service-start-and-confinement')
         owned_content(first, False)
         report['checks'].append('owned-http-content-and-version')
+        # Observe steady service health before the next batch of configuration
+        # changes. Six scripted starts in a few seconds exceed systemd's normal
+        # Ubuntu runner rate limit even when every process exits successfully.
+        require(run(['systemctl', 'show', UNIT, '-p', 'StartLimitIntervalUSec', '--value']) == '10s',
+                'Unexpected runner restart limit; review the lifecycle pacing')
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            require(pid() == initial_pid and request(first)[0] == 200, 'Service failed during steady health check')
+            time.sleep(0.5)
+        report['checks'].append('sustained-service-health')
         for values in ({'port': '0'}, {'port': '65536'}, {'port': '9' * 40}, {'userpass': 'missing-separator'}):
             invalid = snapd_configuration(values)
             require(invalid.returncode != 0, 'Invalid service configuration accepted')
@@ -243,7 +253,7 @@ def main():
                     report['checks'].append('owned-fixture-cleanup')
                 finally:
                     run(['snap', 'stop', 'ladder'])
-            report['passed'] = not report.get('error') and len(report['checks']) == 8
+            report['passed'] = not report.get('error') and len(report['checks']) == 9
         finally:
             if server is not None:
                 server.shutdown()

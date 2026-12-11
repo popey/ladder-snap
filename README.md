@@ -28,7 +28,9 @@ credential value.
 CI builds and reviews the strict snap, then tests it in a disposable Ubuntu 24.04
 runner. The installed test compares metadata, full recipe, source and artifact
 identity; checks enforced AppArmor; and requests the home page plus API/raw
-responses from a test-owned loopback HTTP origin. It verifies rejected settings
+responses from a test-owned loopback HTTP origin. It observes sustained service
+health before additional restarts, respecting the runner's normal start limit.
+It verifies rejected settings
 leave the running service unchanged, authentication, port changes, restart and
 shutdown. Settings are sent through [snapd's local API](https://snapcraft.io/docs/how-to-guides/snap-development/use-the-rest-api/)
 so test credentials do not appear in process arguments or retained evidence.
