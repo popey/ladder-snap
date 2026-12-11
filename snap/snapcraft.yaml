@@ -47,13 +47,18 @@ parts:
     plugin: make
     source: https://github.com/everywall/ladder
     source-type: git
-    source-tag: 'v$SNAPCRAFT_PROJECT_VERSION'
+    source-commit: acf53997f50fee707954b048a00eaf16561cec31
     build-environment:
       - PATH: "$PATH:/root/go/bin"
     override-build: |
+      set -eu
       echo "$SNAPCRAFT_PROJECT_VERSION" > handlers/VERSION
       goreleaser build --single-target
-      install dist/ladder_linux_${SNAP_ARCH}*/ladder $SNAPCRAFT_PART_INSTALL
+      install dist/ladder_linux_${SNAP_ARCH}*/ladder "$SNAPCRAFT_PART_INSTALL"
+      install -d "$CRAFT_PART_INSTALL/usr/share/ladder"
+      git -C "$CRAFT_PART_SRC" rev-parse HEAD > "$CRAFT_PART_INSTALL/usr/share/ladder/upstream-revision"
+    build-packages:
+      - git
     build-snaps:
       - go/latest/stable
       - goreleaser/latest/stable
